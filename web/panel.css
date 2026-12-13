@@ -37,3 +37,11 @@ kbd{background:#2a2e36;border-radius:4px;padding:1px 5px;font-size:11px;color:va
 #log .gift{color:#ffd77a}#log .follow{color:#8fd3ff}#log .warn{color:#ff8a7a}#log .ok{color:var(--green)}#log .wheel,#log .vote{color:#e6b3ff}
 .vrow{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--line)}
 .vrow.win{color:var(--y);font-weight:700}
+
+.fxrow{display:grid;grid-template-columns:150px 1fr auto auto auto auto auto auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.fxrow b{font-size:13.5px}.fxrow .fname{color:#ffd77a;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fxrow .fname.none{color:var(--dim)}
+.fxrow input[type=range]{width:90px}.fxrow select{padding:6px}.fxrow button{padding:7px 10px;font-size:13px}
+.fxrow label.file{display:inline-block;background:#2a2e36;border-radius:8px;padding:7px 10px;font:600 13px "Segoe UI",Arial;color:var(--txt);cursor:pointer}
+.fxrow label.file input{display:none}
+@media(max-width:1100px){.fxrow{grid-template-columns:1fr 1fr 1fr 1fr}}

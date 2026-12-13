@@ -5,6 +5,7 @@ PUBG Mobile TikTok canlı yayınları için Windows uygulaması. GameLoop + TikT
 - 🎡 **Meydan okuma çarkı:** Belirlediğin değerde hediye gelince ya da sohbette `!çark` yazılınca çark döner, görev çıkar ("Bu maç sadece tabanca", "Araç yasak"…).
 - 🎯 **Kill / Chicken sayacı:** Maç kill'i, toplam kill, chicken ve maç sayısı, günlük chicken hedefi. Oyundayken kısayollar: `Ctrl+Shift+K` kill, `Ctrl+Shift+J` geri al, `Ctrl+Shift+C` chicken, `Ctrl+Shift+M` yeni maç.
 - 🔊 **Sesli hediye uyarıları:** Hediye ve takipler ekranda animasyonla çıkar; Gemini anahtarı girilirse gerçekçi yapay zekâ sesiyle okunur, yoksa Windows'un Türkçe sesi kullanılır.
+- 🎬 **Görsel efektler:** Kill (double/triple kill), chicken, takip ve küçük/orta/büyük hediyede ekranda efekt. Hazır animasyonlar var; kendi videonu, GIF'ini ya da sesini seçebilirsin, yeşil ekranlı videolarda yeşil otomatik silinir.
 - 🗳️ **İzleyici oylaması:** Erangel, Miramar, Sanhok, Vikendi drop yerleri, silah ve mod oylaması ya da kendi seçeneklerin. İzleyiciler sohbete numara yazar.
 
 ## İndirme

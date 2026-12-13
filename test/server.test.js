@@ -57,7 +57,27 @@ test("sayaç, oylama, çark ve uyarılar", async () => {
   const spin = msgs.find(m => m.type === "spin");
   assert.ok(spin && spin.by === "Mehmet" && spin.index >= 0 && spin.index < spin.tasks.length);
 
+  // görsel efektler: kill serisi, hediye seviyeleri, medya yükleme
+  s.command({ cmd: "effectSettings", multiKillSec: 1 }); await wait(1100); // önceki kill serisi bitsin
+  msgs.length = 0;
+  s.command({ cmd: "kill", delta: 1 }); s.command({ cmd: "kill", delta: 1 }); s.command({ cmd: "kill", delta: 1 });
+  s.command({ cmd: "simGift", user: "Ali", gift: "Gül", count: 1, diamonds: 1 });
+  s.command({ cmd: "simGift", user: "Veli", gift: "Taç", count: 1, diamonds: 500 });
+  s.command({ cmd: "simFollow", user: "Can" });
+  await wait(150);
+  assert.deepEqual(msgs.filter(m => m.type === "effect").map(m => m.event), ["kill", "doubleKill", "tripleKill", "giftSmall", "giftBig", "follow"]);
+  const up = await fetch(`http://127.0.0.1:${port}/api/medya?event=kill&name=komik.mp4`, { method: "POST", body: Buffer.from("sahte-video") });
+  assert.equal((await up.json()).ok, true);
+  const file = s.publicState().effects.items.kill.file;
+  assert.match(file, /^kill-\d+\.mp4$/);
+  const got = await fetch(`http://127.0.0.1:${port}/medya/${file}`, { headers: { Range: "bytes=0-4" } });
+  assert.equal(got.status, 206); assert.equal(await got.text(), "sahte");
+  const bad = await fetch(`http://127.0.0.1:${port}/api/medya?event=kill&name=virus.exe`, { method: "POST", body: "x" });
+  assert.equal(bad.status, 400);
+  s.command({ cmd: "effectSettings", event: "kill", clear: true });
+  assert.equal(s.publicState().effects.items.kill.file, "");
+
   ws.close(); await s.close();
   const saved = JSON.parse(fs.readFileSync(path.join(dir, "ayarlar.json"), "utf8"));
-  assert.equal(saved.counter.totalKills, 2);
+  assert.equal(saved.counter.totalKills, 5);
 });

@@ -12,8 +12,10 @@ const { presets, defaultTasks } = require("./presets");
 const tts = require("./tts");
 
 const PORT = 4747;
+const EFFECT_EVENTS = ["kill", "doubleKill", "tripleKill", "chicken", "follow", "giftSmall", "giftMid", "giftBig"];
+const MEDIA_EXT = /\.(mp4|webm|mov|m4v|gif|png|jpe?g|webp|mp3|wav|ogg)$/i;
 const WEB = path.join(__dirname, "..", "web");
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".wav": "audio/wav", ".json": "application/json" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".wav": "audio/wav", ".json": "application/json", ".mp4": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".m4v": "video/mp4", ".gif": "image/gif", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".mp3": "audio/mpeg", ".ogg": "audio/ogg" };
 
 const DEFAULTS = {
   tiktok: { username: "", eulerKey: "", autoReconnect: true },
@@ -22,6 +24,10 @@ const DEFAULTS = {
   wheel: { tasks: defaultTasks, minDiamonds: 10, chatCommand: true, commandCooldownSec: 90, voice: true },
   alerts: { gifts: true, follows: true, giftVoice: true, minVoiceDiamonds: 1, followVoice: false, showSeconds: 6 },
   vote: { seconds: 60, custom: "" },
+  effects: {
+    enabled: true, multiKillSec: 10, giftMid: 10, giftBig: 100,
+    items: Object.fromEntries(EFFECT_EVENTS.map(e => [e, { file: "", chroma: false, volume: 80, position: "orta", size: 70 }]))
+  },
   activeTask: null
 };
 
@@ -39,12 +45,14 @@ function createServer({ dataDir, port = PORT, log = console.log } = {}) {
   dataDir = dataDir || path.join(require("node:os").homedir(), ".pubg-yayin");
   fs.mkdirSync(dataDir, { recursive: true });
   const file = path.join(dataDir, "ayarlar.json");
+  const mediaDir = path.join(dataDir, "medya"); fs.mkdirSync(mediaDir, { recursive: true });
   let state = DEFAULTS;
   try { state = deepMerge(DEFAULTS, JSON.parse(fs.readFileSync(file, "utf8"))); } catch { }
   let saveTimer = null;
   const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => fs.writeFile(file, JSON.stringify(state, null, 2), () => { }), 300); };
 
   /* ---------- canlı (kaydedilmeyen) durum ---------- */
+  let lastKillAt = 0, killStreak = 0;
   const live = { status: "bağlı değil", connected: false, roomId: null, viewers: 0, lastError: "", vote: null, spinning: false, wheelQueue: [], log: [] };
   let conn = null, wantConnected = false, reconnectTimer = null, lastCommandAt = 0;
 
@@ -54,7 +62,7 @@ function createServer({ dataDir, port = PORT, log = console.log } = {}) {
   const broadcast = (msg, role) => { for (const c of clients) if (!role || c.role === role) send(c, msg); };
   const publicState = () => ({
     counter: state.counter, wheel: { tasks: state.wheel.tasks, minDiamonds: state.wheel.minDiamonds, chatCommand: state.wheel.chatCommand, commandCooldownSec: state.wheel.commandCooldownSec, voice: state.wheel.voice },
-    alerts: state.alerts, activeTask: state.activeTask, vote: live.vote && voteView(),
+    alerts: state.alerts, effects: state.effects, effectEvents: EFFECT_EVENTS, activeTask: state.activeTask, vote: live.vote && voteView(),
     tiktok: { username: state.tiktok.username, autoReconnect: state.tiktok.autoReconnect, hasEulerKey: !!state.tiktok.eulerKey },
     gemini: { hasKey: !!state.gemini.key, voice: state.gemini.voice, style: state.gemini.style },
     voteSettings: state.vote, presets: Object.fromEntries(Object.entries(presets).map(([k, v]) => [k, { name: v.name, options: v.options }])),
@@ -94,15 +102,22 @@ function createServer({ dataDir, port = PORT, log = console.log } = {}) {
   const giftLines = ["{user}, {count} {gift} için sağ ol kardeşim!", "{user} {gift} yolladı, bu maç chicken senin için!", "Teşekkürler {user}! {gift} geldi, çember bizim!", "{user}, eksik olma! {count} {gift}!"];
   const followLines = ["{user} aramıza katıldı, hoş geldin!", "Takip için sağ ol {user}!"];
   const fill = (tpl, v) => tpl.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
+  function effect(event, extra = {}) {
+    if (!state.effects.enabled || !EFFECT_EVENTS.includes(event)) return;
+    const item = state.effects.items[event] || {};
+    broadcast({ type: "effect", event, ...item, src: item.file ? "/medya/" + encodeURIComponent(item.file) : "", ...extra });
+  }
   function onGift({ user, gift, count, diamonds, image }) {
     addLog(`🎁 ${user}: ${count}× ${gift} (${diamonds} elmas)`, "gift");
     if (state.alerts.gifts) broadcast({ type: "alert", kind: "gift", user, gift, count, diamonds, image, seconds: state.alerts.showSeconds });
+    effect(diamonds >= state.effects.giftBig ? "giftBig" : diamonds >= state.effects.giftMid ? "giftMid" : "giftSmall", { user, gift, count });
     if (state.alerts.giftVoice && diamonds >= state.alerts.minVoiceDiamonds) say(fill(pick(giftLines), { user, gift, count }));
     if (state.wheel.minDiamonds > 0 && diamonds >= state.wheel.minDiamonds) queueSpin(user, `${count}× ${gift}`);
   }
   function onFollow(user) {
     addLog(`➕ ${user} takip etti`, "follow");
     if (state.alerts.follows) broadcast({ type: "alert", kind: "follow", user, seconds: state.alerts.showSeconds });
+    effect("follow", { user });
     if (state.alerts.followVoice) say(fill(pick(followLines), { user }));
   }
 
@@ -235,8 +250,17 @@ function createServer({ dataDir, port = PORT, log = console.log } = {}) {
   function command(m) {
     const ct = state.counter;
     switch (m.cmd) {
-      case "kill": ct.matchKills = Math.max(0, ct.matchKills + (m.delta || 1)); ct.totalKills = Math.max(0, ct.totalKills + (m.delta || 1)); break;
-      case "chicken": ct.chickens = Math.max(0, ct.chickens + (m.delta || 1)); if ((m.delta || 1) > 0) { say("Winner winner chicken dinner! Chicken bizim, teşekkürler herkese!"); broadcast({ type: "alert", kind: "chicken", seconds: 7 }); } break;
+      case "kill": {
+        const d = m.delta || 1;
+        ct.matchKills = Math.max(0, ct.matchKills + d); ct.totalKills = Math.max(0, ct.totalKills + d);
+        if (d > 0) {
+          const now = Date.now();
+          killStreak = now - lastKillAt <= state.effects.multiKillSec * 1000 ? killStreak + 1 : 1; lastKillAt = now;
+          effect(killStreak >= 3 ? "tripleKill" : killStreak === 2 ? "doubleKill" : "kill", { streak: killStreak, kills: ct.matchKills });
+        }
+        break;
+      }
+      case "chicken": ct.chickens = Math.max(0, ct.chickens + (m.delta || 1)); if ((m.delta || 1) > 0) { say("Winner winner chicken dinner! Chicken bizim, teşekkürler herkese!"); broadcast({ type: "alert", kind: "chicken", seconds: 7 }); effect("chicken"); } break;
       case "newMatch": ct.matches++; ct.matchKills = 0; state.activeTask = null; break;
       case "resetDay": Object.assign(ct, { matchKills: 0, totalKills: 0, chickens: 0, matches: 0 }); state.activeTask = null; break;
       case "counterSettings": if (m.title != null) ct.title = String(m.title).slice(0, 40); if (m.chickenGoal != null) ct.chickenGoal = Math.max(1, +m.chickenGoal || 1); break;
@@ -260,6 +284,21 @@ function createServer({ dataDir, port = PORT, log = console.log } = {}) {
         if (m.style) state.gemini.style = String(m.style);
         tts.reset(); break;
       case "voteSettings": if (m.custom != null) state.vote.custom = String(m.custom).slice(0, 600); if (m.seconds != null) state.vote.seconds = Math.max(10, Math.min(600, +m.seconds || 60)); break;
+      case "effectSettings": {
+        const e = state.effects;
+        if (m.enabled != null) e.enabled = !!m.enabled;
+        for (const k of ["multiKillSec", "giftMid", "giftBig"]) if (m[k] != null) e[k] = Math.max(1, +m[k] || 1);
+        if (m.event && e.items[m.event]) {
+          const it = e.items[m.event];
+          if (m.chroma != null) it.chroma = !!m.chroma;
+          if (m.volume != null) it.volume = Math.max(0, Math.min(100, +m.volume || 0));
+          if (m.size != null) it.size = Math.max(20, Math.min(100, +m.size || 70));
+          if (["ust", "orta", "alt", "tam"].includes(m.position)) it.position = m.position;
+          if (m.clear) { if (it.file && !Object.values(e.items).some(x => x !== it && x.file === it.file)) fs.rm(path.join(mediaDir, it.file), () => { }); it.file = ""; }
+        }
+        break;
+      }
+      case "testEffect": effect(m.event, { user: "Test İzleyici", gift: "Gül", count: 1, streak: 1 }); return;
       case "connect": save(); connect(); return;
       case "disconnect": disconnect(); return;
       case "startVote": startVote(m.preset, m.seconds); return;
@@ -278,6 +317,20 @@ function createServer({ dataDir, port = PORT, log = console.log } = {}) {
     const u = new URL(req.url, "http://x"); let p = u.pathname;
     if (p === "/" || p === "/panel") p = "/panel.html";
     else if (/^\/overlay\/[\w-]+$/.test(p)) p = p + ".html";
+    else if (p === "/api/medya" && req.method === "POST") return upload(req, res, u);
+    else if (p.startsWith("/medya/")) {
+      const name = path.basename(decodeURIComponent(p.slice(7))), f = path.join(mediaDir, name);
+      return fs.stat(f, (err, st) => {
+        if (err || !MEDIA_EXT.test(name)) { res.writeHead(404); return res.end(); }
+        const type = TYPES[path.extname(name).toLowerCase()] || "application/octet-stream", range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || "");
+        if (range) {
+          const start = range[1] ? +range[1] : 0, end = range[2] ? Math.min(+range[2], st.size - 1) : st.size - 1;
+          res.writeHead(206, { "Content-Type": type, "Accept-Ranges": "bytes", "Content-Range": `bytes ${start}-${end}/${st.size}`, "Content-Length": end - start + 1 });
+          return fs.createReadStream(f, { start, end }).pipe(res);
+        }
+        res.writeHead(200, { "Content-Type": type, "Accept-Ranges": "bytes", "Content-Length": st.size }); fs.createReadStream(f).pipe(res);
+      });
+    }
     else if (p === "/api/state") { res.writeHead(200, { "Content-Type": TYPES[".json"] }); return res.end(JSON.stringify(publicState())); }
     const f = path.normalize(path.join(WEB, p));
     if (!f.startsWith(WEB)) { res.writeHead(403); return res.end(); }
@@ -286,6 +339,23 @@ function createServer({ dataDir, port = PORT, log = console.log } = {}) {
       res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-store" }); res.end(buf);
     });
   });
+  function upload(req, res, u) {
+    const event = u.searchParams.get("event"), orig = path.basename(u.searchParams.get("name") || "");
+    const fail = (code, msg) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify({ ok: false, error: msg })); };
+    if (!state.effects.items[event]) return fail(400, "Geçersiz olay");
+    if (!MEDIA_EXT.test(orig)) return fail(400, "Desteklenen dosyalar: mp4, webm, mov, gif, png, jpg, webp, mp3, wav, ogg");
+    const name = `${event}-${Date.now()}${path.extname(orig).toLowerCase()}`, f = path.join(mediaDir, name);
+    let size = 0; const out = fs.createWriteStream(f);
+    req.on("data", c => { size += c.length; if (size > 300 * 1024 * 1024) { req.destroy(); out.destroy(); fs.rm(f, () => { }); fail(413, "Dosya 300 MB'tan büyük"); } });
+    req.pipe(out);
+    out.on("finish", () => {
+      const it = state.effects.items[event], old = it.file;
+      it.file = name;
+      if (old && !Object.values(state.effects.items).some(x => x.file === old)) fs.rm(path.join(mediaDir, old), () => { });
+      addLog(`🎬 ${event} efekti için dosya yüklendi: ${orig}`, "ok"); save(); pushState();
+      res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify({ ok: true, file: name }));
+    });
+  }
   const wss = new WebSocketServer({ server, path: "/ws" });
   wss.on("connection", (ws, req) => {
     ws.role = new URL(req.url, "http://x").searchParams.get("role") || "overlay";

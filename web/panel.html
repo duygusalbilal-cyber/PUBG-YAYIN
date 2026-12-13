@@ -105,6 +105,18 @@
     </div>
   </section>
 
+  <section class="card wide" id="c-fx">
+    <h2>🎬 Görsel efektler</h2>
+    <p class="hint">Kill aldığında (Ctrl+Shift+K), chicken'da, takipte ve hediyede ekranda efekt çıkar. Video seçmezsen hazır animasyon oynar. Kendi komik videonu, GIF'ini ya da ses dosyanı seçebilirsin; yeşil ekranlı videolarda <b>Yeşili sil</b>'i işaretle. Efekt videolarının sesi için LIVE Studio'da bağlantı kaynağının <b>Sesi aç</b> ayarı açık olmalı.</p>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="fxEnabled"> Efektler açık</label>
+      <label>Çoklu kill süresi (sn) <input id="multiKillSec" type="number" min="2" max="60"></label>
+      <label>Orta hediye (en az elmas) <input id="giftMid" type="number" min="1"></label>
+      <label>Büyük hediye (en az elmas) <input id="giftBig" type="number" min="1"></label>
+    </div>
+    <div id="fxRows"></div>
+  </section>
+
   <section class="card" id="c-links">
     <h2>🖥️ LIVE Studio'ya ekleme</h2>
     <ol class="hint steps"><li>TikTok LIVE Studio'da <b>Kaynak ekle (+)</b> → <b>Bağlantı (Link)</b>'i seç.</li><li>Aşağıdan istediğin ekranın bağlantısını kopyalayıp yapıştır, genişlik ve yüksekliği yazılan değerlere ayarla.</li><li>Ekranı sahnede istediğin yere sürükle. Bu uygulama açık kaldığı sürece ekranlar çalışır.</li></ol>
