@@ -1,0 +1,32 @@
+{
+  "name": "pubg-yayin",
+  "productName": "PUBG YAYIN",
+  "version": "1.0.0",
+  "description": "PUBG Mobile TikTok canlı yayın paketi: görev çarkı, kill/chicken sayacı, sesli hediye uyarıları, drop oylaması",
+  "main": "main.js",
+  "author": "duygusalbilal-cyber",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "server": "node src/server.js",
+    "test": "node --test test/server.test.js",
+    "dist": "electron-builder --win portable --x64"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "2.6.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.duygusalbilal.pubgyayin",
+    "productName": "PUBG YAYIN",
+    "directories": { "output": "release" },
+    "files": ["main.js", "src/**", "web/**", "package.json"],
+    "win": { "target": "portable", "artifactName": "PUBG-YAYIN.exe" },
+    "portable": { "artifactName": "PUBG-YAYIN.exe" }
+  }
+}

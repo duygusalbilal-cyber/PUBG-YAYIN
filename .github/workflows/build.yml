@@ -1,0 +1,60 @@
+name: PUBG YAYIN Windows EXE
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      - run: npm test
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Build portable EXE
+        run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Start packaged server check
+        shell: bash
+        run: |
+          node src/server.js &
+          for i in $(seq 1 20); do curl -fs http://127.0.0.1:4747/overlay/hepsi >/dev/null && echo "server ok" && break; sleep 1; done
+          curl -fs http://127.0.0.1:4747/panel | grep -q "PUBG YAYIN"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PUBG-YAYIN-Windows
+          path: release/PUBG-YAYIN.exe
+          if-no-files-found: error
+      - name: Publish EXE to GitHub Releases
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          gh release delete son-surum --cleanup-tag --yes || true
+          gh release create son-surum release/PUBG-YAYIN.exe \
+            --target "$GITHUB_SHA" --latest \
+            --title "PUBG YAYIN v$version (Windows)" \
+            --notes "Taşınabilir Windows sürümü. PUBG-YAYIN.exe dosyasını indirip çalıştırın; kurulum gerekmez."

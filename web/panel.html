@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PUBG YAYIN · Kontrol Paneli</title>
+<link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">🪂</span><div><b>PUBG YAYIN</b><small>TikTok canlı yayın paketi</small></div></div>
+  <div class="status"><span id="viewers"></span><span id="pill" class="pill">bağlı değil</span></div>
+</header>
+
+<main>
+  <section class="card" id="c-conn">
+    <h2>📡 TikTok bağlantısı</h2>
+    <p class="hint">Önce LIVE Studio'dan yayını başlat, sonra burada <b>Bağlan</b>'a bas. Hediyeler, takipler ve yorumlar buraya gelir.</p>
+    <div class="row">
+      <input id="username" placeholder="TikTok kullanıcı adın (ör. golgebilal)" autocomplete="off" spellcheck="false">
+      <button id="connect" class="primary">Bağlan</button><button id="disconnect">Kes</button>
+    </div>
+    <label class="check"><input type="checkbox" id="autoReconnect"> Bağlantı koparsa kendiliğinden yeniden bağlan</label>
+    <div id="connErr" class="err"></div>
+    <details><summary>Gelişmiş (isteğe bağlı)</summary>
+      <p class="hint">Bağlantı sık sık reddedilirse eulerstream.com'dan ücretsiz bir anahtar alıp buraya yapıştırabilirsin.</p>
+      <div class="row"><input id="eulerKey" type="password" placeholder="Euler Stream anahtarı" autocomplete="off"><button id="saveEuler">Kaydet</button></div>
+    </details>
+  </section>
+
+  <section class="card" id="c-counter">
+    <h2>🎯 Kill / Chicken sayacı</h2>
+    <div class="big">
+      <div class="num"><b id="nKill">0</b><span>KILL (bu maç)</span></div>
+      <div class="num"><b id="nTotal">0</b><span>TOPLAM KILL</span></div>
+      <div class="num"><b id="nChicken">0</b><span>CHICKEN</span></div>
+      <div class="num"><b id="nMatch">0</b><span>MAÇ</span></div>
+    </div>
+    <div class="row btns">
+      <button class="primary" data-cmd="kill" data-delta="1">+1 Kill</button>
+      <button data-cmd="kill" data-delta="-1">−1 Kill</button>
+      <button class="gold" data-cmd="chicken" data-delta="1">🍗 Chicken!</button>
+      <button data-cmd="chicken" data-delta="-1">−1 Chicken</button>
+      <button data-cmd="newMatch">Yeni maç</button>
+      <button class="danger" id="resetDay">Günü sıfırla</button>
+    </div>
+    <p class="hint">Oyundayken kısayollar: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> kill · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd> kill geri al · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> chicken · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd> yeni maç</p>
+    <div class="row">
+      <label>Başlık <input id="title" maxlength="40"></label>
+      <label>Günlük chicken hedefi <input id="chickenGoal" type="number" min="1" max="50"></label>
+    </div>
+  </section>
+
+  <section class="card" id="c-wheel">
+    <h2>🎡 Meydan okuma çarkı</h2>
+    <div class="row"><button class="primary" id="spin">Çarkı çevir</button><span id="wheelInfo" class="hint"></span></div>
+    <div id="task" class="task hidden"></div>
+    <label>Görevler (her satıra bir görev, en fazla 16)
+      <textarea id="tasks" rows="8"></textarea></label>
+    <div class="row">
+      <label>Çarkı çeviren hediye (en az elmas) <input id="minDiamonds" type="number" min="0"></label>
+      <label class="check"><input type="checkbox" id="chatCommand"> Sohbette <b>!çark</b> yazan çevirebilsin</label>
+      <label>Komut bekleme (sn) <input id="commandCooldownSec" type="number" min="0"></label>
+      <label class="check"><input type="checkbox" id="wheelVoice"> Görevi sesli oku</label>
+    </div>
+    <p class="hint">0 elmas yazarsan hediyeler çarkı çevirmez. Gül 1 elmas, büyük hediyeler daha fazladır.</p>
+  </section>
+
+  <section class="card" id="c-vote">
+    <h2>🗳️ İzleyici oylaması</h2>
+    <p class="hint">İzleyiciler sohbete numara (ör. <b>2</b>) ya da yerin adını yazar. Her izleyicinin bir oyu var, fikrini değiştirebilir.</p>
+    <div class="row">
+      <select id="preset"></select>
+      <label>Süre (sn) <input id="voteSeconds" type="number" min="10" max="600"></label>
+      <button class="primary" id="startVote">Oylamayı başlat</button><button id="endVote">Bitir</button>
+    </div>
+    <label id="customWrap">Kendi seçeneklerin (her satıra bir tane, en fazla 9)
+      <textarea id="custom" rows="4"></textarea></label>
+    <div id="voteLive"></div>
+  </section>
+
+  <section class="card" id="c-alerts">
+    <h2>🔊 Sesli uyarılar</h2>
+    <p class="hint">Gemini anahtarı girersen hediye ve görevler gerçekçi bir yapay zekâ sesiyle okunur. Anahtar yoksa Windows'un Türkçe sesi kullanılır. Ses bu pencereden çalar, LIVE Studio masaüstü sesiyle yayına geçer.</p>
+    <div class="row"><input id="geminiKey" type="password" placeholder="Gemini API anahtarı" autocomplete="off"><button id="saveKey">Kaydet</button><span id="keyState" class="hint"></span></div>
+    <div class="row">
+      <label>Ses <select id="voice">
+        <option value="Fenrir">Fenrir · heyecanlı erkek</option><option value="Puck">Puck · neşeli erkek</option><option value="Orus">Orus · tok erkek</option><option value="Charon">Charon · anlatıcı erkek</option><option value="Algenib">Algenib · kalın erkek</option><option value="Kore">Kore · net kadın</option><option value="Zephyr">Zephyr · parlak kadın</option><option value="Aoede">Aoede · rahat kadın</option>
+      </select></label>
+      <label>Tarz <select id="style"><option value="enerjik">Enerjik yayıncı</option><option value="spiker">Heyecanlı spiker</option><option value="sakin">Sakin</option></select></label>
+      <button id="sayTest">Sesi dene</button>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="gifts"> Hediyeleri ekranda göster</label>
+      <label class="check"><input type="checkbox" id="giftVoice"> Hediyeleri sesli oku</label>
+      <label class="check"><input type="checkbox" id="follows"> Takipleri ekranda göster</label>
+      <label class="check"><input type="checkbox" id="followVoice"> Takipleri sesli oku</label>
+    </div>
+    <div class="row">
+      <label>Sesli okuma için en az elmas <input id="minVoiceDiamonds" type="number" min="0"></label>
+      <label>Uyarı ekranda kalma (sn) <input id="showSeconds" type="number" min="2" max="20"></label>
+    </div>
+    <div class="row btns"><span class="hint">Yayın açmadan dene:</span>
+      <button data-sim="gift">🌹 Test gül</button><button data-sim="big">🦁 Büyük hediye</button><button data-sim="follow">➕ Test takip</button><button data-sim="vote">💬 Test oy</button>
+    </div>
+  </section>
+
+  <section class="card" id="c-links">
+    <h2>🖥️ LIVE Studio'ya ekleme</h2>
+    <ol class="hint steps"><li>TikTok LIVE Studio'da <b>Kaynak ekle (+)</b> → <b>Bağlantı (Link)</b>'i seç.</li><li>Aşağıdan istediğin ekranın bağlantısını kopyalayıp yapıştır, genişlik ve yüksekliği yazılan değerlere ayarla.</li><li>Ekranı sahnede istediğin yere sürükle. Bu uygulama açık kaldığı sürece ekranlar çalışır.</li></ol>
+    <div id="links"></div>
+  </section>
+
+  <section class="card wide">
+    <h2>📜 Olaylar</h2>
+    <div id="log"></div>
+  </section>
+</main>
+<script src="/panel.js"></script>
+</body>
+</html>
