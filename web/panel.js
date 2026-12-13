@@ -22,7 +22,7 @@
     const box = $("#log"); box.prepend(d); while (box.children.length > 200) box.lastChild.remove();
   }
 
-  function render(s) {
+  var render = function (s) {
     state = s;
     const L = s.live;
     $("#pill").textContent = L.status; $("#pill").className = "pill " + (L.connected ? "ok" : /bağlanıyor|yeniden/.test(L.status) ? "warn" : "");
@@ -51,10 +51,54 @@
     $("#voteSeconds").value = s.voteSettings.seconds; $("#custom").value = s.voteSettings.custom || "";
     $("#preset").innerHTML = Object.entries(s.presets).map(([k, p]) => `<option value="${k}">${esc(p.name)}</option>`).join("") + `<option value="custom">Kendi seçeneklerim</option>`;
     $("#customWrap").classList.toggle("hidden", $("#preset").value !== "custom");
-    const base = location.origin;
-    const links = [["Hepsi bir arada", "/overlay/hepsi", "1080 × 1920"], ["Kill / Chicken sayacı", "/overlay/counter", "420 × 260"], ["Hediye uyarıları", "/overlay/alerts", "600 × 220"], ["Görev çarkı", "/overlay/wheel", "600 × 700"], ["Oylama", "/overlay/vote", "520 × 560"]];
+    const base = location.origin.replace("127.0.0.1", "localhost");
+    const links = [["Hepsi bir arada", "/overlay/hepsi", "1080 × 1920"], ["Görsel efektler", "/overlay/efekt", "1080 × 1920"], ["Kill / Chicken sayacı", "/overlay/counter", "420 × 260"], ["Hediye uyarıları", "/overlay/alerts", "600 × 220"], ["Görev çarkı", "/overlay/wheel", "600 × 700"], ["Oylama", "/overlay/vote", "520 × 560"]];
+    renderFx(s);
     $("#links").innerHTML = links.map(([n, p, sz]) => `<div class="link"><b>${n}</b><code>${base}${p}</code><small>${sz}</small><button data-copy="${base}${p}">Kopyala</button></div>`).join("");
   }
+
+  /* ---------- görsel efektler ---------- */
+  const FX_NAMES = { kill: "💥 Kill", doubleKill: "💥💥 Double kill", tripleKill: "🔥 Triple kill", chicken: "🍗 Chicken", follow: "🪂 Takip", giftSmall: "🎁 Küçük hediye", giftMid: "🎉 Orta hediye", giftBig: "💎 Büyük hediye" };
+  function renderFx(s) {
+    const e = s.effects;
+    $("#fxEnabled").checked = e.enabled; $("#multiKillSec").value = e.multiKillSec; $("#giftMid").value = e.giftMid; $("#giftBig").value = e.giftBig;
+    $("#fxRows").innerHTML = s.effectEvents.map(ev => {
+      const it = e.items[ev];
+      return `<div class="fxrow" data-ev="${ev}"><b>${FX_NAMES[ev] || ev}</b>
+        <span class="fname ${it.file ? "" : "none"}">${it.file ? "🎞 " + esc(it.file) : "Hazır animasyon"}</span>
+        <label class="file">Video / GIF seç<input type="file" accept="video/*,image/gif,image/png,image/jpeg,image/webp,audio/*" data-up="${ev}"></label>
+        <label class="check"><input type="checkbox" data-fx="chroma" ${it.chroma ? "checked" : ""}> Yeşili sil</label>
+        <select data-fx="position">${[["ust", "Üst"], ["orta", "Orta"], ["alt", "Alt"], ["tam", "Tam ekran"]].map(([v, n]) => `<option value="${v}" ${it.position === v ? "selected" : ""}>${n}</option>`).join("")}</select>
+        <span title="Boyut">↔ <input type="range" min="20" max="100" data-fx="size" value="${it.size}"></span>
+        <span title="Ses">🔊 <input type="range" min="0" max="100" data-fx="volume" value="${it.volume}"></span>
+        <span><button data-fxtest="${ev}">Dene</button>${it.file ? ` <button data-fxclear="${ev}">Kaldır</button>` : ""}</span></div>`;
+    }).join("");
+  }
+  async function uploadFx(ev, file) {
+    const row = document.querySelector(`.fxrow[data-ev="${ev}"] .fname`); if (row) row.textContent = "Yükleniyor…";
+    try {
+      const r = await fetch(`/api/medya?event=${ev}&name=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
+      const j = await r.json(); if (!j.ok) throw new Error(j.error);
+    } catch (err) { if (row) row.textContent = "✗ " + err.message; }
+  }
+  let fxFilled = false;
+  const _render = render;
+  render = s => { _render(s); if (fxFilled) { const e = s.effects; document.querySelectorAll(".fxrow").forEach(r => { const it = e.items[r.dataset.ev]; const f = r.querySelector(".fname"); if (f.textContent !== "Yükleniyor…") { f.textContent = it.file ? "🎞 " + it.file : "Hazır animasyon"; f.classList.toggle("none", !it.file); } const sp = r.lastElementChild; sp.innerHTML = `<button data-fxtest="${r.dataset.ev}">Dene</button>` + (it.file ? ` <button data-fxclear="${r.dataset.ev}">Kaldır</button>` : ""); }); } fxFilled = filled; };
+  document.addEventListener("change", e => {
+    const t = e.target;
+    if (t.dataset.up && t.files[0]) { uploadFx(t.dataset.up, t.files[0]); t.value = ""; return; }
+    const row = t.closest(".fxrow");
+    if (row && t.dataset.fx) send({ cmd: "effectSettings", event: row.dataset.ev, [t.dataset.fx]: t.type === "checkbox" ? t.checked : t.value });
+    if (t.id === "fxEnabled") send({ cmd: "effectSettings", enabled: t.checked });
+  });
+  document.addEventListener("input", e => {
+    if (["multiKillSec", "giftMid", "giftBig"].includes(e.target.id)) later("fx", () => send({ cmd: "effectSettings", multiKillSec: $("#multiKillSec").value, giftMid: $("#giftMid").value, giftBig: $("#giftBig").value }));
+  });
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.fxtest) send({ cmd: "testEffect", event: b.dataset.fxtest });
+    if (b.dataset.fxclear) send({ cmd: "effectSettings", event: b.dataset.fxclear, clear: true });
+  });
 
   /* ---------- olaylar ---------- */
   let deb = {};

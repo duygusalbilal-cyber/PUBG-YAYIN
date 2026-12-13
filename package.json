@@ -1,7 +1,7 @@
 {
   "name": "pubg-yayin",
   "productName": "PUBG YAYIN",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "PUBG Mobile TikTok canlı yayın paketi: görev çarkı, kill/chicken sayacı, sesli hediye uyarıları, drop oylaması",
   "main": "main.js",
   "author": "duygusalbilal-cyber",

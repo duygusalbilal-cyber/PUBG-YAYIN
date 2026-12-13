@@ -67,3 +67,29 @@ html,body{background:transparent;overflow:hidden;color:var(--txt);font-family:Ba
 .all .a-vote{right:30px;top:40px}
 .all .a-alerts{left:240px;top:520px}
 .all .a-wheel{left:240px;top:760px}
+
+/* görsel efektler */
+.fx-layer{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.all .fx-layer{position:absolute;inset:0;width:1080px;height:1920px}
+.fx{position:absolute;left:50%;transform:translate(-50%,-50%);display:flex;justify-content:center;align-items:center;animation:fxin .35s cubic-bezier(.2,1.5,.4,1)}
+.fx-orta{top:50%}.fx-ust{top:22%}.fx-alt{top:80%}
+.fx-tam{inset:0;left:0;top:0;transform:none;width:100%;height:100%}
+.fx video,.fx canvas,.fx img{width:100%;height:auto;max-height:100%;object-fit:contain;display:block}
+.fx-tam video,.fx-tam canvas,.fx-tam img{height:100%;object-fit:cover}
+.fx-out{animation:fxout .35s forwards}
+@keyframes fxin{from{opacity:0;transform:translate(-50%,-50%) scale(.4)}to{opacity:1}}
+@keyframes fxout{to{opacity:0;transform:translate(-50%,-50%) scale(1.25)}}
+.fx-tam.fx-out{animation:fade .35s forwards}@keyframes fade{to{opacity:0}}
+.fx-card{text-align:center;filter:drop-shadow(0 8px 18px rgba(0,0,0,.8))}
+.fx-ico{font-size:150px;line-height:1;animation:shake .5s 2}
+.fx-big{font:900 120px/1 Bahnschrift,Impact,"Arial Black",sans-serif;letter-spacing:4px;color:#fff;-webkit-text-stroke:5px #1a1200;paint-order:stroke fill;text-transform:uppercase;white-space:nowrap}
+.fx-sub{margin-top:10px;font:700 46px Bahnschrift,Arial;color:#fff;-webkit-text-stroke:2px #000;paint-order:stroke fill}
+.fx-kill .fx-big{color:#ffcf4a;animation:stamp .45s cubic-bezier(.2,1.6,.4,1)}
+.fx-x2 .fx-big{color:#ff9a2e}.fx-x3 .fx-big{color:#ff4b3a;font-size:130px}
+.fx-chicken .fx-big{color:#ffcf4a;font-size:100px}.fx-chicken .fx-sub{font-size:70px;color:#fff3c4}
+.fx-follow .fx-big{color:#8fd3ff}
+.fx-gift .fx-big{color:#ffd77a}.fx-tmid .fx-big{color:#ff8fd0}.fx-tbig .fx-big{color:#7fe7ff;font-size:110px}
+@keyframes stamp{from{transform:scale(3);opacity:0}to{transform:none;opacity:1}}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg) scale(1.1)}75%{transform:rotate(12deg) scale(1.1)}}
+.fx-bit{position:absolute;top:-30px;width:16px;height:26px;border-radius:3px;animation:drop 2s linear forwards}
+@keyframes drop{to{transform:translate(var(--dx),2000px) rotate(720deg);opacity:.9}}
